@@ -237,6 +237,15 @@ impl IamService for FakeIam {
             "the seeder only ever calls SyncTeams",
         ))
     }
+
+    async fn lookup_user(
+        &self,
+        _: Request<pb::LookupUserRequest>,
+    ) -> Result<Response<pb::LookupUserResponse>, Status> {
+        Err(Status::unimplemented(
+            "the seeder only ever calls SyncTeams",
+        ))
+    }
 }
 
 /// Serve `fake` under REQUIRED client authentication. Returns the port.
