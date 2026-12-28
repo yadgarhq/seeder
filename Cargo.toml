@@ -40,7 +40,7 @@ yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.2" }
 yadgar-lifecycle = { git = "https://github.com/yadgarhq/lifecycle.git", tag = "v0.5.3", default-features = false, features = ["serve-tls"] }
 # The estate's one error-chain walker (ADR-0591), so a refusal printed at exit
 # carries the layer below tonic's two-word `transport error`.
-yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.0" }
+yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.2" }
 # PEM decoding of the client leaf for the boot check above. Already in the lock
 # graph through rustls.
 rustls-pki-types = { version = "1", features = ["std"] }
