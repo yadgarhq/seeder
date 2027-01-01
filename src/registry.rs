@@ -22,10 +22,12 @@ use crate::pb::yadgar::project::v1::DeclaredProject;
 
 mod teams;
 
-/// The size guard on the rendered document, below the 1 MiB a ConfigMap can
-/// hold (ADR-0705's guard). The chart's `templates/configmap.yaml` refuses at
-/// the same number; `scripts/tests/` pins the two equal.
-pub const MAX_BYTES: usize = 786_432; // ADR-0569-EXCEPTION(CC): a ceiling derived from the ConfigMap limit, not a knob.
+/// The size guard on the rendered document: half the 262,144 bytes client-side
+/// apply bounds an object at, so the last-applied annotation (the object, with
+/// the document escaped inside it) still fits (ADR-0705's guard, yaadgaar 1212).
+/// The chart's `templates/render-checks.yaml` refuses at the same number;
+/// `tests/chart.rs` pins the two equal.
+pub const MAX_BYTES: usize = 131_072; // ADR-0569-EXCEPTION(CC): a ceiling derived from the apply bound, not a knob.
 
 /// The widest path the store accepts (`project-db/src/path.rs`, `MAX_LEN`).
 const MAX_PATH_LEN: usize = 255; // ADR-0569-EXCEPTION(CC): the store's column width, not a knob.

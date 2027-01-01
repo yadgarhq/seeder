@@ -72,7 +72,9 @@ fn the_size_guard_is_one_number() {
         checks.contains(&literal),
         "render-checks.yaml must refuse at `{literal}`"
     );
-    assert_eq!(MAX_BYTES, 786_432);
+    assert_eq!(MAX_BYTES, 131_072);
+    // Below the 262,144-byte bound of client-side apply (yaadgaar 1212).
+    const { assert!(MAX_BYTES < 262_144) };
     const { assert!(MAX_BYTES < 1024 * 1024) };
 }
 

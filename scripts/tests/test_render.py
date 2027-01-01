@@ -306,6 +306,52 @@ def test_a_bad_declaration_is_refused_naming_the_key(mutate, needle: str) -> Non
     refuses(poisoned(mutate), needle)
 
 
+# THE GUARD SITS BELOW THE 262,144-BYTE BOUND OF CLIENT-SIDE APPLY (seeds F3,
+# yaadgaar 1212): kubectl's last-applied annotation carries the whole object,
+# and the registry document sits in it once more, with its quotes escaped. Half
+# the bound leaves room for that escaping; the old 786,432 let a ConfigMap
+# render and then fail at sync. `tests/chart.rs` pins the binary's MAX_BYTES to
+# the same number.
+APPLY_BOUND = 262_144
+GUARD = 131_072
+
+
+def registry_of_size(target: int) -> dict:
+    """A valid registry whose rendered document is EXACTLY `target` bytes."""
+    r = copy.deepcopy(REGISTRY)
+    r["projects"] = [
+        {"path": f"yadgarhq/p{i:05d}", "displayName": "d" * 100, "sourceRepo": "yadgarhq/argocd"}
+        for i in range(target // 300)
+    ]
+    # The rows undershoot; spread the rest over the names, 255 characters at most each.
+    delta = target - len(rendered(values(r))["ConfigMap"]["data"]["registry.json"])
+    assert delta >= 0
+    for row in r["projects"]:
+        grow = min(delta, 255 - len(row["displayName"]))
+        row["displayName"] += "d" * grow
+        delta -= grow
+    assert delta == 0
+    assert len(rendered(values(r))["ConfigMap"]["data"]["registry.json"]) == target
+    return r
+
+
+def test_the_guard_is_below_the_apply_bound() -> None:
+    assert GUARD < APPLY_BOUND
+
+
+def test_a_registry_exactly_at_the_guard_renders() -> None:
+    rendered(values(registry_of_size(GUARD)))
+
+
+def test_a_registry_one_byte_over_the_guard_is_refused() -> None:
+    # One byte more on the row with room: a GUARD-sized registry cannot be
+    # measured past the guard by rendering, because the render refuses.
+    r = registry_of_size(GUARD)
+    assert len(r["projects"][-1]["displayName"]) < 255
+    r["projects"][-1]["displayName"] += "d"
+    refuses(values(r), f"registry renders to {GUARD + 1} bytes and the guard is {GUARD}")
+
+
 def test_a_rendered_registry_over_the_size_guard_is_refused() -> None:
     r = copy.deepcopy(REGISTRY)
     # Distinct paths, each well inside the store's limits, together over the guard.
@@ -313,7 +359,7 @@ def test_a_rendered_registry_over_the_size_guard_is_refused() -> None:
         {"path": f"yadgarhq/p{i:05d}", "displayName": "d" * 200, "sourceRepo": "yadgarhq/argocd"}
         for i in range(3000)
     ]
-    refuses(values(r), "the guard is 786432")
+    refuses(values(r), f"the guard is {GUARD}")
 
 
 def test_an_unknown_key_in_a_row_is_refused_by_the_schema() -> None:
@@ -491,3 +537,32 @@ def test_no_template_keeps_the_dead_has_teams_branch() -> None:
     """`teams` is required, so a `seeder.hasTeams` conditional is always true."""
     offenders = [p.name for p in (CHART / "templates").iterdir() if "hasTeams" in p.read_text()]
     assert offenders == [], f"dead hasTeams branches remain in {offenders}"
+
+
+# --- yaadgaar 1212 (C21): a registry change re-runs the Job on its own ------
+
+
+def checksum(v: dict) -> str:
+    annotations = rendered(v)["Job"]["spec"]["template"]["metadata"].get("annotations") or {}
+    assert "checksum/registry" in annotations, "the pod template must carry checksum/registry"
+    return annotations["checksum/registry"]
+
+
+def test_the_pod_template_carries_the_registry_checksum() -> None:
+    import hashlib
+
+    kinds = rendered(values(REGISTRY))
+    doc = kinds["ConfigMap"]["data"]["registry.json"]
+    assert checksum(values(REGISTRY)) == hashlib.sha256(doc.encode()).hexdigest()
+
+
+def test_the_checksum_changes_when_one_registry_value_changes() -> None:
+    changed = copy.deepcopy(REGISTRY)
+    changed["projects"][0]["displayName"] = "renamed"
+    assert checksum(values(changed)) != checksum(values(REGISTRY))
+
+
+def test_the_checksum_is_stable_when_the_registry_is_unchanged() -> None:
+    other = values(copy.deepcopy(REGISTRY), job={"backoffLimit": 3})
+    assert checksum(other) == checksum(values(REGISTRY))
+    assert checksum(values(REGISTRY)) == checksum(values(REGISTRY))
