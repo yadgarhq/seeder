@@ -187,13 +187,18 @@ not at the seeder Job. An EMPTY list is refused like an absent one.
 {{- end }}
 
 {{- /*
-THE SIZE GUARD (ADR-0705), below the 1 MiB a ConfigMap holds. The binary
-refuses at the same number (`src/registry.rs`, `MAX_BYTES`); `tests/chart.rs`
-pins the two equal.
+THE SIZE GUARD (ADR-0705), BELOW THE 262,144 BYTES CLIENT-SIDE APPLY BOUNDS AN
+OBJECT AT (seeds F3, yaadgaar 1212), not merely below the 1 MiB a ConfigMap
+holds. kubectl's last-applied annotation carries the whole object, so the
+registry document sits in the object once more, with its quotes escaped; a
+registry between the two bounds used to render and then fail at sync. Half the
+apply bound leaves room for that escaping. The binary refuses at the same
+number (`src/registry.rs`, `MAX_BYTES`); `tests/chart.rs` pins the two equal.
+ADR-1706's 786,432 for governed content ConfigMaps is not this chart's.
 */}}
 {{- $bytes := len (include "seeder.registryJson" .) }}
-{{- if gt $bytes 786432 }}
-{{- fail (printf "registry renders to %d bytes and the guard is 786432, below the 1 MiB a ConfigMap holds (ADR-0705)" $bytes) }}
+{{- if gt $bytes 131072 }}
+{{- fail (printf "registry renders to %d bytes and the guard is 131072, half the 262144 bytes client-side apply bounds an object at (ADR-0705, yaadgaar 1212)" $bytes) }}
 {{- end }}
 
 {{- /*

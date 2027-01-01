@@ -35,6 +35,14 @@ spec:
     metadata:
       labels:
         app: {{ .Chart.Name }}
+      annotations:
+        # A registry change alone changes this Job's own manifest, so it is
+        # replaced without relying on Argo applying every object of a sync
+        # (yaadgaar 1212; seeds F6). `ApplyOutOfSyncOnly=true` would skip an
+        # unchanged Job otherwise. The Job is not an Argo hook: this is an
+        # ordinary pod-template change, and Replace=true,Force=true above is
+        # what re-creates it.
+        checksum/registry: {{ include "seeder.registryJson" . | sha256sum }}
     spec:
       serviceAccountName: {{ .Chart.Name }}
       automountServiceAccountToken: false
