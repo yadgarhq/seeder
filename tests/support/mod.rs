@@ -203,6 +203,41 @@ impl ProjectService for Fake {
         Err(Status::unimplemented("the seeder never resolves"))
     }
 
+    async fn register_private_project(
+        &self,
+        _: Request<pb::ProjectServiceRegisterPrivateProjectRequest>,
+    ) -> Result<Response<pb::ProjectServiceRegisterPrivateProjectResponse>, Status> {
+        Err(Status::unimplemented("the seeder never registers"))
+    }
+
+    async fn create_project(
+        &self,
+        _: Request<pb::ProjectServiceCreateProjectRequest>,
+    ) -> Result<Response<pb::ProjectServiceCreateProjectResponse>, Status> {
+        Err(Status::unimplemented("the seeder never creates"))
+    }
+
+    async fn rename_project(
+        &self,
+        _: Request<pb::ProjectServiceRenameProjectRequest>,
+    ) -> Result<Response<pb::ProjectServiceRenameProjectResponse>, Status> {
+        Err(Status::unimplemented("the seeder never renames"))
+    }
+
+    async fn archive_project(
+        &self,
+        _: Request<pb::ProjectServiceArchiveProjectRequest>,
+    ) -> Result<Response<pb::ProjectServiceArchiveProjectResponse>, Status> {
+        Err(Status::unimplemented("the seeder never archives"))
+    }
+
+    async fn unarchive_project(
+        &self,
+        _: Request<pb::ProjectServiceUnarchiveProjectRequest>,
+    ) -> Result<Response<pb::ProjectServiceUnarchiveProjectResponse>, Status> {
+        Err(Status::unimplemented("the seeder never unarchives"))
+    }
+
     async fn sync_projects(
         &self,
         request: Request<pb::ProjectServiceSyncProjectsRequest>,
