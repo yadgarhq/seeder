@@ -102,6 +102,13 @@ async fn one_sync_carries_the_declaration_exactly_under_the_seeder_s_identity() 
     assert!(scope.team_ids.is_empty());
     assert_eq!(scope.instance_id, "");
     assert!(scope.owner_reads_own_record.is_none());
+    // proto v22.1.0 (ADR-1785, ADR-1818): a sync names no project, so it
+    // expands no subtree and carries no class; the gateway alone sets both.
+    assert!(scope.project_ids.is_empty());
+    assert_eq!(
+        scope.project_class(),
+        yadgar_seeder::pb::yadgar::common::v1::ScopeProjectClass::Unspecified
+    );
 
     let rows = |list: &[yadgar_seeder::pb::yadgar::project::v1::DeclaredProject]| {
         list.iter()

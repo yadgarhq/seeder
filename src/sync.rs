@@ -19,7 +19,7 @@ use tonic::{Code, Status};
 
 use crate::config::Retry;
 use crate::identity::PRINCIPAL;
-use crate::pb::yadgar::common::v1::Scope;
+use crate::pb::yadgar::common::v1::{Scope, ScopeProjectClass};
 use crate::pb::yadgar::project::v1::project_service_client::ProjectServiceClient;
 use crate::pb::yadgar::project::v1::{
     ProjectServiceSyncProjectsRequest, ProjectServiceSyncProjectsResponse,
@@ -57,9 +57,13 @@ pub fn request(declaration: &Declaration, request_id: &str) -> ProjectServiceSyn
 ///   by `project`, so D67 records join across both hops.
 /// - `project_id`, `team_ids` and `instance_id` are empty and ignored. They are
 ///   still named, so a reader sees they were decided rather than forgotten.
-/// - `owner_reads_own_record` (the last field `common.proto` declares at the
-///   vendored tag) is absent: it is ADR-0522's record-read policy, and a sync
-///   reads no record. The store's sync never consults it.
+/// - `owner_reads_own_record` is absent: it is ADR-0522's record-read policy,
+///   and a sync reads no record. The store's sync never consults it.
+/// - `project_ids` is empty: a sync names no project, so there is no subtree
+///   to expand (ADR-1785).
+/// - `project_class` (the last field `common.proto` declares at the vendored
+///   tag) is `UNSPECIFIED`: it describes `project_id`, which is empty, and the
+///   gateway alone sets it (ADR-1818).
 pub(crate) fn scope(request_id: &str) -> Scope {
     Scope {
         user_id: PRINCIPAL.to_string(),
@@ -68,6 +72,8 @@ pub(crate) fn scope(request_id: &str) -> Scope {
         instance_id: String::new(),
         request_id: request_id.to_string(),
         owner_reads_own_record: None,
+        project_ids: Vec::new(),
+        project_class: ScopeProjectClass::Unspecified.into(),
     }
 }
 
