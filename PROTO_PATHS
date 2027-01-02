@@ -7,3 +7,11 @@
 # prost drops an unknown field silently (see `src/sync.rs`).
 yadgar/project/v1
 yadgar/iam/v1
+#
+# ORDER (ADR-1422, yaadgaar 1553): the `proto` job of the `repin` workflow in
+# yadgarhq/actions reads the last line below and never moves PROTO_VERSION above
+# the lowest PROTO_VERSION those repositories carry on their default branch. The
+# server goes first, then its callers. That line holds names only. seeder dials
+# `project` (ProjectService, src/sync.rs) and `iam` (IamService SyncTeams,
+# src/sync_teams.rs).
+# after: project iam
